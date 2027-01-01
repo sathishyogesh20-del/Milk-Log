@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Milk Card</title>
+<meta name="description" content="A daily milk ledger for the house — log morning and evening litres, track the running bill, and adjust the rate as prices change.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#F3EFE4">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- LOGIN / CREATE PROFILE -->
+<div class="app" id="authScreen">
+  <header class="ticket-head">
+    <div class="ticket-head__top">
+      <span class="punch"></span><span class="punch"></span><span class="punch"></span>
+      <span class="punch"></span><span class="punch"></span><span class="punch"></span>
+      <span class="punch"></span><span class="punch"></span>
+    </div>
+    <h1>Milk Card</h1>
+    <p class="subtitle">Sign in to your profile</p>
+  </header>
+
+  <div class="auth-tabs">
+    <button class="tab is-active" data-auth="login">Log in</button>
+    <button class="tab" data-auth="signup">New profile</button>
+  </div>
+
+  <form id="loginForm" class="entry-form auth-form is-active">
+    <div class="field-row">
+      <label for="loginName">Name</label>
+      <input type="text" id="loginName" required autocomplete="username">
+    </div>
+    <div class="field-row">
+      <label for="loginPin">PIN</label>
+      <input type="password" id="loginPin" inputmode="numeric" pattern="[0-9]*" required autocomplete="current-password">
+    </div>
+    <button type="submit" class="btn-primary">Log in</button>
+  </form>
+
+  <form id="signupForm" class="entry-form auth-form">
+    <div class="field-row">
+      <label for="signupName">Name</label>
+      <input type="text" id="signupName" required autocomplete="username">
+    </div>
+    <div class="field-row">
+      <label for="signupPin">Choose a PIN</label>
+      <input type="password" id="signupPin" inputmode="numeric" pattern="[0-9]*" minlength="4" required autocomplete="new-password">
+    </div>
+    <button type="submit" class="btn-primary">Create profile</button>
+  </form>
+
+  <p class="hint" id="authHint" aria-live="polite"></p>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="mainApp" hidden>
+
+  <header class="ticket-head">
+    <div class="ticket-head__top">
+      <span class="punch"></span><span class="punch"></span><span class="punch"></span>
+      <span class="punch"></span><span class="punch"></span><span class="punch"></span>
+      <span class="punch"></span><span class="punch"></span>
+    </div>
+    <h1>Milk Card</h1>
+    <p class="subtitle" id="monthLabel">—</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab is-active" data-tab="today" role="tab" aria-selected="true">Today</button>
+    <button class="tab" data-tab="history" role="tab" aria-selected="false">History</button>
+    <button class="tab" data-tab="settings" role="tab" aria-selected="false">Settings</button>
+  </nav>
+
+  <main>
+
+    <!-- TODAY -->
+    <section class="panel is-active" id="panel-today">
+      <form id="entryForm" class="entry-form" autocomplete="off">
+        <div class="field-row">
+          <label for="morning">Morning (L)</label>
+          <input type="number" id="morning" inputmode="decimal" step="0.1" min="0" placeholder="0.0" required>
+        </div>
+        <div class="field-row">
+          <label for="evening">Evening (L)</label>
+          <input type="number" id="evening" inputmode="decimal" step="0.1" min="0" placeholder="0.0" required>
+        </div>
+        <button type="submit" class="btn-primary">Save today's entry</button>
+      </form>
+
+      <div class="ledger-strip" aria-live="polite">
+        <div class="ledger-item">
+          <span class="ledger-label">Today's total</span>
+          <span class="ledger-value mono" id="todayTotal">0.0 L</span>
+        </div>
+        <div class="ledger-item">
+          <span class="ledger-label">Today's cost</span>
+          <span class="ledger-value mono" id="todayCost">₹0</span>
+        </div>
+      </div>
+
+      <div class="ledger-strip ledger-strip--accent">
+        <div class="ledger-item">
+          <span class="ledger-label">This month so far</span>
+          <span class="ledger-value mono" id="monthTotal">0.0 L</span>
+        </div>
+        <div class="ledger-item">
+          <span class="ledger-label">Bill so far</span>
+          <span class="ledger-value mono" id="monthCost">₹0</span>
+        </div>
+      </div>
+
+      <p class="hint" id="saveHint" aria-live="polite"></p>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="panel" id="panel-history">
+      <div class="month-nav">
+        <button id="prevMonth" class="btn-icon" aria-label="Previous month">&#8249;</button>
+        <span id="historyMonthLabel">—</span>
+        <button id="nextMonth" class="btn-icon" aria-label="Next month">&#8250;</button>
+      </div>
+
+      <p class="hint">Tap any AM or PM cell to add or correct an entry — it saves as soon as you move off the field.</p>
+
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">AM</th>
+            <th scope="col">PM</th>
+            <th scope="col">Total</th>
+            <th scope="col">Cost</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Month total</th>
+            <td></td><td></td>
+            <td class="mono" id="histTotal">—</td>
+            <td class="mono" id="histCost">—</td>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="hint" id="historyEmpty"></p>
+      <p class="hint" id="historySaveHint" aria-live="polite"></p>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel" id="panel-settings">
+      <div class="settings-block">
+        <h2>Profile</h2>
+        <p class="hint">Signed in as <strong id="profileName">—</strong>. To check this profile on another device, log in there with the same name and PIN.</p>
+        <button class="btn-secondary" id="switchProfileBtn">Switch profile</button>
+      </div>
+
+      <div class="settings-block">
+        <h2>Rate per litre</h2>
+        <p class="hint">Changing this only affects today onward. Past entries keep the rate that was active when they were logged.</p>
+        <form id="rateForm" class="field-row field-row--inline">
+          <span class="rate-prefix">₹</span>
+          <input type="number" id="rateInput" inputmode="decimal" step="0.5" min="0" required>
+          <button type="submit" class="btn-primary btn-primary--compact">Save rate</button>
+        </form>
+        <p class="hint" id="rateHint" aria-live="polite"></p>
+      </div>
+
+      <div class="settings-block">
+        <h2>Rate history</h2>
+        <ul class="rate-history" id="rateHistoryList"></ul>
+      </div>
+
+      <div class="settings-block">
+        <h2>Import from Excel</h2>
+        <p class="hint">Import a monthly sheet shaped like your original spreadsheet — a Date (or Day) column, a Morning (L) column, an Evening (L) column. Since sheets like that only list the day number, pick which month this file belongs to first.</p>
+        <div class="field-row field-row--inline">
+          <label for="importMonth">Sheet month</label>
+          <input type="month" id="importMonth">
+        </div>
+        <div class="settings-actions">
+          <label class="btn-secondary btn-file">
+            Choose Excel file
+            <input type="file" id="importFile" accept=".xlsx,.xls" hidden>
+          </label>
+        </div>
+        <p class="hint" id="importHint" aria-live="polite"></p>
+      </div>
+
+      <div class="settings-block">
+        <h2>Data</h2>
+        <p class="hint">Your entries live in Supabase under this profile, so any device you log into with the same name and PIN sees the same data. Export a local copy any time as a backup.</p>
+        <div class="settings-actions">
+          <button class="btn-secondary" id="exportBtn">Export backup (.json)</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabaseClient.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/calculations.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
