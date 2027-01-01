@@ -125,3 +125,35 @@ The rate isn't stored per day — it's a small history list like:
 Each day's cost is computed by finding the most recent rate whose date is on or
 before that day. This keeps history accurate automatically without ever having
 to bulk-edit old rows when the price changes.
+
+## Offline queue & cross-device sync (v2)
+
+- **Offline queue** works automatically with zero setup: if you log, edit, or
+  delete entries while offline, Milk Card saves them locally and replays them
+  to Supabase automatically the moment you're back online.
+- **Cross-device sync for notes, defaults & Paid/Unpaid status:** re-run
+  `supabase/schema.sql` in the Supabase SQL Editor. It safely adds
+  `profile_prefs`, `monthly_payments`, `entry_notes`, and `push_subscriptions`
+  without modifying any existing data. Until you run it, the app continues
+  storing those in `localStorage` with zero errors.
+
+## True background push notifications (optional)
+
+Daily reminders work in-app and via browser notifications automatically. To
+receive alerts even when the browser/app is completely closed:
+
+1. **Generate VAPID keys** (run once locally):
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+2. **Paste the Public Key** into `VAPID_PUBLIC_KEY` in `js/config.js` and push
+   to GitHub (Vercel redeploys automatically).
+3. **Deploy the Edge Function** (`supabase/functions/send-daily-reminders/`):
+   ```bash
+   supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:you@example.com
+   supabase functions deploy send-daily-reminders
+   ```
+4. **Schedule it hourly** in Supabase Dashboard → Edge Functions / Cron (or
+   `pg_cron`) to call `send-daily-reminders` once every hour. It checks each
+   profile's chosen `reminder_time` and timezone, skips days that already have
+   an entry, and sends the push notification.

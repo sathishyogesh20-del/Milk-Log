@@ -101,3 +101,70 @@ create policy "rate_history: anon can read/write" on rate_history
 
 -- profiles has no policies, so even the anon key can't select/insert/update it
 -- directly — the two functions above (security definer) are the only way in.
+
+-- ---------- Optional v2 tables: Cross-device sync & Web Push ----------
+-- Re-running this file in Supabase SQL Editor safely adds these tables without
+-- touching any existing profiles, entries, or rate_history rows.
+
+create table if not exists profile_prefs (
+  profile_id       uuid primary key references profiles(id) on delete cascade,
+  default_morning  numeric(6,2) not null default 1,
+  default_evening  numeric(6,2) not null default 0.5,
+  milkman_name     text not null default '',
+  milkman_phone    text not null default '',
+  theme            text not null default 'system',
+  reminder_enabled boolean not null default false,
+  reminder_time    text not null default '20:00',
+  timezone         text not null default 'Asia/Kolkata',
+  updated_at       timestamptz not null default now()
+);
+
+create table if not exists monthly_payments (
+  id          uuid primary key default gen_random_uuid(),
+  profile_id  uuid not null references profiles(id) on delete cascade,
+  year_month  text not null, -- e.g. '2027-01'
+  paid        boolean not null default false,
+  paid_on     date,
+  updated_at  timestamptz not null default now(),
+  unique (profile_id, year_month)
+);
+
+create table if not exists entry_notes (
+  id          uuid primary key default gen_random_uuid(),
+  profile_id  uuid not null references profiles(id) on delete cascade,
+  entry_date  date not null,
+  note        text not null default '',
+  updated_at  timestamptz not null default now(),
+  unique (profile_id, entry_date)
+);
+
+create table if not exists push_subscriptions (
+  id          uuid primary key default gen_random_uuid(),
+  profile_id  uuid not null references profiles(id) on delete cascade,
+  endpoint    text not null,
+  p256dh      text not null,
+  auth        text not null,
+  created_at  timestamptz not null default now(),
+  unique (profile_id, endpoint)
+);
+
+alter table profile_prefs enable row level security;
+alter table monthly_payments enable row level security;
+alter table entry_notes enable row level security;
+alter table push_subscriptions enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'profile_prefs' and policyname = 'profile_prefs: anon can read/write') then
+    create policy "profile_prefs: anon can read/write" on profile_prefs for all using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename = 'monthly_payments' and policyname = 'monthly_payments: anon can read/write') then
+    create policy "monthly_payments: anon can read/write" on monthly_payments for all using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename = 'entry_notes' and policyname = 'entry_notes: anon can read/write') then
+    create policy "entry_notes: anon can read/write" on entry_notes for all using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename = 'push_subscriptions' and policyname = 'push_subscriptions: anon can read/write') then
+    create policy "push_subscriptions: anon can read/write" on push_subscriptions for all using (true) with check (true);
+  end if;
+end $$;

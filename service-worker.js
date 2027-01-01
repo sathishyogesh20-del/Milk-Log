@@ -1,4 +1,4 @@
-const CACHE_NAME = 'milk-card-v3';
+const CACHE_NAME = 'milk-card-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -15,8 +15,7 @@ const APP_SHELL = [
   './icons/icon-512.png'
 ];
 
-// Data lives in Supabase, so only the app shell works offline —
-// logging in or saving entries still needs a live connection.
+// Data syncs to Supabase when online and queues offline in localStorage.
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -69,15 +68,41 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// Receive background Web Push notifications (even when the app is closed).
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Milk Card reminder',
+    body: "You haven't logged today's milk yet. Tap to record AM/PM litres.",
+    url: './index.html'
+  };
+  if (event.data) {
+    try {
+      payload = { ...payload, ...event.data.json() };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-192.png',
+      tag: 'milk-card-daily-reminder',
+      data: { url: payload.url || './index.html' }
+    })
+  );
+});
+
 // Focus or open the app when a daily reminder notification is tapped.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './index.html';
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
         if ('focus' in client) return client.focus();
       }
-      if (clients.openWindow) return clients.openWindow('./index.html');
+      if (clients.openWindow) return clients.openWindow(targetUrl);
     })
   );
 });

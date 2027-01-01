@@ -9,3 +9,10 @@
  */
 const SUPABASE_URL = 'https://yjingotnvfxuogjbmqzu.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_egwRU-3sUhRpoGlriARntQ_XltDvN1J';
+
+/**
+ * Optional: Web Push VAPID public key for true background daily reminders
+ * (even when the app/browser is closed). Leave empty to use in-app / browser
+ * reminders only. See README.md for the 4-step setup.
+ */
+const VAPID_PUBLIC_KEY = '';

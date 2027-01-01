@@ -158,6 +158,15 @@ body::before {
   border-color: var(--danger);
 }
 
+.status-pill.is-pending .status-dot {
+  background: #C48B2B;
+}
+
+.status-pill.is-pending {
+  color: #8A5E12;
+  border-color: #C48B2B;
+}
+
 .theme-toggle {
   background: var(--paper-raised);
   border: 1px solid var(--line);

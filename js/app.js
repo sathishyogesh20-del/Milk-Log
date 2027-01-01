@@ -70,8 +70,35 @@
     const badge = document.getElementById('connectionBadge');
     const text = document.getElementById('connectionText');
     const online = navigator.onLine;
+    const pending = Storage.getPendingCount();
+
     badge.classList.toggle('is-offline', !online);
-    text.textContent = online ? 'Online' : 'Offline';
+    badge.classList.toggle('is-pending', online && pending > 0);
+
+    if (!online) {
+      text.textContent = pending > 0 ? `Offline · ${pending} queued` : 'Offline';
+    } else if (pending > 0) {
+      text.textContent = `Syncing (${pending})…`;
+    } else {
+      text.textContent = 'Online';
+    }
+  }
+
+  async function tryFlushQueue(silent = false) {
+    if (!navigator.onLine || !Auth.getSession()) return;
+    const { synced, remaining } = await Storage.flushQueue();
+    updateConnectionStatus();
+    if (synced > 0) {
+      await refreshData();
+      renderTodayView();
+      if (document.getElementById('panel-history').classList.contains('is-active')) {
+        renderHistoryView();
+      }
+      if (!silent) {
+        showToast(`Synced ${synced} offline change${synced === 1 ? '' : 's'}.`);
+      }
+    }
+    return remaining;
   }
 
   function applyTheme(theme) {
@@ -176,13 +203,20 @@
 
     document.getElementById('todayStatus').textContent = 'Loading your milk card…';
     try {
-      await refreshData();
+      await tryFlushQueue(true);
+      await Promise.all([refreshData(), Storage.syncMetaFromCloud()]);
+      applyTheme(Storage.getPrefs().theme);
       document.getElementById('todayStatus').textContent = '';
       renderTodayView();
       startReminderScheduler();
+      updateConnectionStatus();
     } catch (err) {
-      document.getElementById('todayStatus').textContent = 'Could not load data — check your connection and refresh.';
-      showToast('Connection error', true);
+      cachedEntries = Storage.getCachedEntries();
+      cachedSettings = Storage.getCachedSettings();
+      renderTodayView();
+      document.getElementById('todayStatus').textContent = navigator.onLine
+        ? 'Showing cached copy — could not reach server.'
+        : 'Offline mode — changes will sync when back online.';
     }
   }
 
@@ -392,7 +426,8 @@
       Storage.setNote(activeDateStr, document.getElementById('dailyNote').value);
       cachedEntries[activeDateStr] = saved;
       renderTodayView();
-      showToast('Saved.');
+      updateConnectionStatus();
+      showToast(saved.offlineQueued ? 'Saved offline — will sync when online.' : 'Saved.');
     } catch (err) {
       showToast('Could not save — check your connection.', true);
     } finally {
@@ -920,7 +955,50 @@
     }
   });
 
-  // ---------- Daily reminder notifications ----------
+  // ---------- Daily reminder notifications & Web Push ----------
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; i++) out[i] = rawData.charCodeAt(i);
+    return out;
+  }
+
+  async function subscribeToWebPush() {
+    if (typeof VAPID_PUBLIC_KEY === 'undefined' || !VAPID_PUBLIC_KEY) return false;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+    if (Notification.permission !== 'granted') return false;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      await Storage.savePushSubscription(sub);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function unsubscribeFromWebPush() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await Storage.deletePushSubscription(sub.endpoint);
+        await sub.unsubscribe();
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   function updateNotifStatusHint() {
     const hint = document.getElementById('notifStatusHint');
@@ -1009,9 +1087,11 @@
     Storage.savePrefs({ reminderEnabled: enabled });
     updateNotifStatusHint();
     if (enabled) {
+      await subscribeToWebPush();
       startReminderScheduler();
       showToast('Daily reminder enabled.');
     } else {
+      await unsubscribeFromWebPush();
       showToast('Daily reminder turned off.');
     }
   });
@@ -1081,8 +1161,12 @@
 
   // ---------- Connectivity & Service Worker ----------
 
-  window.addEventListener('online', updateConnectionStatus);
+  window.addEventListener('online', () => {
+    updateConnectionStatus();
+    tryFlushQueue(false);
+  });
   window.addEventListener('offline', updateConnectionStatus);
+  window.addEventListener('milkcard:queue-changed', updateConnectionStatus);
   updateConnectionStatus();
 
   if ('serviceWorker' in navigator) {
