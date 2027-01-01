@@ -111,7 +111,7 @@
     const meta = document.getElementById('themeColorMeta');
     const isDark = theme === 'dark' ||
       (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    meta.setAttribute('content', isDark ? '#1B1812' : '#F3EFE4');
+    meta.setAttribute('content', isDark ? '#0B1120' : '#F4F7FB');
 
     document.querySelectorAll('.seg-btn[data-theme]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.theme === theme);
@@ -241,9 +241,9 @@
 
   // ---------- Tabs ----------
 
-  document.querySelectorAll('.tabs .tab').forEach(btn => {
+  document.querySelectorAll('.bottom-dock .tab').forEach(btn => {
     btn.addEventListener('click', async () => {
-      document.querySelectorAll('.tabs .tab').forEach(b => {
+      document.querySelectorAll('.bottom-dock .tab').forEach(b => {
         b.classList.remove('is-active');
         b.setAttribute('aria-selected', 'false');
       });
