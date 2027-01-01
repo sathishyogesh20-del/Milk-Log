@@ -6,7 +6,7 @@
 <title>Milk Card</title>
 <meta name="description" content="A daily milk ledger for the house — log morning and evening litres, track the running bill, and adjust the rate as prices change.">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#F3EFE4">
+<meta name="theme-color" content="#F3EFE4" id="themeColorMeta">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,160 +15,354 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Skip to content</a>
 
 <!-- LOGIN / CREATE PROFILE -->
 <div class="app" id="authScreen">
   <header class="ticket-head">
-    <div class="ticket-head__top">
+    <div class="ticket-head__top" aria-hidden="true">
       <span class="punch"></span><span class="punch"></span><span class="punch"></span>
       <span class="punch"></span><span class="punch"></span><span class="punch"></span>
       <span class="punch"></span><span class="punch"></span>
     </div>
     <h1>Milk Card</h1>
-    <p class="subtitle">Sign in to your profile</p>
+    <p class="subtitle">Household daily milk ledger</p>
   </header>
 
-  <div class="auth-tabs">
-    <button class="tab is-active" data-auth="login">Log in</button>
-    <button class="tab" data-auth="signup">New profile</button>
+  <div class="auth-tabs" role="tablist">
+    <button class="tab is-active" data-auth="login" type="button">Log in</button>
+    <button class="tab" data-auth="signup" type="button">New profile</button>
   </div>
 
   <form id="loginForm" class="entry-form auth-form is-active">
     <div class="field-row">
       <label for="loginName">Name</label>
-      <input type="text" id="loginName" required autocomplete="username">
+      <input type="text" id="loginName" class="text-input" placeholder="e.g. Home" required autocomplete="username">
     </div>
     <div class="field-row">
       <label for="loginPin">PIN</label>
-      <input type="password" id="loginPin" inputmode="numeric" pattern="[0-9]*" required autocomplete="current-password">
+      <input type="password" id="loginPin" class="text-input" inputmode="numeric" pattern="[0-9]*" placeholder="••••" required autocomplete="current-password">
     </div>
-    <button type="submit" class="btn-primary">Log in</button>
+    <button type="submit" class="btn-primary" id="loginSubmitBtn">Log in</button>
   </form>
 
   <form id="signupForm" class="entry-form auth-form">
     <div class="field-row">
       <label for="signupName">Name</label>
-      <input type="text" id="signupName" required autocomplete="username">
+      <input type="text" id="signupName" class="text-input" placeholder="e.g. Home" required autocomplete="username">
     </div>
     <div class="field-row">
       <label for="signupPin">Choose a PIN</label>
-      <input type="password" id="signupPin" inputmode="numeric" pattern="[0-9]*" minlength="4" required autocomplete="new-password">
+      <input type="password" id="signupPin" class="text-input" inputmode="numeric" pattern="[0-9]*" minlength="4" placeholder="4+ digits" required autocomplete="new-password">
     </div>
-    <button type="submit" class="btn-primary">Create profile</button>
+    <button type="submit" class="btn-primary" id="signupSubmitBtn">Create profile</button>
   </form>
 
-  <p class="hint" id="authHint" aria-live="polite"></p>
+  <p class="hint hint--center" id="authHint" aria-live="polite"></p>
 </div>
 
 <!-- MAIN APP -->
 <div class="app" id="mainApp" hidden>
 
   <header class="ticket-head">
-    <div class="ticket-head__top">
+    <div class="ticket-head__top" aria-hidden="true">
       <span class="punch"></span><span class="punch"></span><span class="punch"></span>
       <span class="punch"></span><span class="punch"></span><span class="punch"></span>
       <span class="punch"></span><span class="punch"></span>
+    </div>
+    <div class="ticket-head__meta">
+      <span class="status-pill" id="connectionBadge" title="Connection status">
+        <span class="status-dot"></span><span id="connectionText">Online</span>
+      </span>
+      <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
     </div>
     <h1>Milk Card</h1>
     <p class="subtitle" id="monthLabel">—</p>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Sections">
-    <button class="tab is-active" data-tab="today" role="tab" aria-selected="true">Today</button>
-    <button class="tab" data-tab="history" role="tab" aria-selected="false">History</button>
-    <button class="tab" data-tab="settings" role="tab" aria-selected="false">Settings</button>
+  <nav class="tabs no-print" role="tablist" aria-label="Sections">
+    <button class="tab is-active" id="tab-today" data-tab="today" role="tab" aria-selected="true" aria-controls="panel-today" type="button">Today</button>
+    <button class="tab" id="tab-history" data-tab="history" role="tab" aria-selected="false" aria-controls="panel-history" type="button">History</button>
+    <button class="tab" id="tab-settings" data-tab="settings" role="tab" aria-selected="false" aria-controls="panel-settings" type="button">Settings</button>
   </nav>
 
-  <main>
+  <main id="mainContent" tabindex="-1">
 
     <!-- TODAY -->
-    <section class="panel is-active" id="panel-today">
+    <section class="panel is-active" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
+      <div class="reminder-banner no-print" id="reminderBanner" role="status" aria-live="polite" hidden>
+        <div class="reminder-banner__text">
+          <strong id="reminderBannerTitle">Today isn't logged yet</strong>
+          <span id="reminderBannerSub">Tap to fill your usual milk or log manually.</span>
+        </div>
+        <button type="button" class="btn-pill btn-pill--accent" id="bannerFillBtn">Fill usual</button>
+      </div>
+
+      <div class="date-nav">
+        <button id="prevDayBtn" class="btn-icon" type="button" aria-label="Previous day">&#8249;</button>
+        <div class="date-nav__center">
+          <span class="date-nav__label" id="activeDateLabel">Today</span>
+          <span class="rate-chip mono" id="activeRateChip">₹60/L</span>
+        </div>
+        <button id="nextDayBtn" class="btn-icon" type="button" aria-label="Next day">&#8250;</button>
+      </div>
+
+      <div class="quick-actions" aria-label="Quick fill actions">
+        <button type="button" class="btn-pill" id="fillUsualBtn">Fill usual</button>
+        <button type="button" class="btn-pill btn-pill--muted" id="noMilkBtn">No milk (0 L)</button>
+        <button type="button" class="btn-pill btn-pill--ghost" id="jumpTodayBtn" hidden>Back to today</button>
+      </div>
+
       <form id="entryForm" class="entry-form" autocomplete="off">
-        <div class="field-row">
-          <label for="morning">Morning (L)</label>
-          <input type="number" id="morning" inputmode="decimal" step="0.1" min="0" placeholder="0.0" required>
+        <div class="slot-group">
+          <div class="slot-group__head">
+            <label for="morning">Morning (AM)</label>
+            <div class="stepper-wrap">
+              <button type="button" class="btn-step" data-target="morning" data-delta="-0.5" aria-label="Decrease morning by 0.5 L">−</button>
+              <div class="input-unit">
+                <input type="number" id="morning" inputmode="decimal" step="0.25" min="0" placeholder="0">
+                <span class="unit-label">L</span>
+              </div>
+              <button type="button" class="btn-step" data-target="morning" data-delta="0.5" aria-label="Increase morning by 0.5 L">+</button>
+            </div>
+          </div>
+          <div class="qty-chips" data-target="morning">
+            <button type="button" class="chip" data-val="0">0</button>
+            <button type="button" class="chip" data-val="0.5">0.5</button>
+            <button type="button" class="chip" data-val="1">1</button>
+            <button type="button" class="chip" data-val="1.5">1.5</button>
+            <button type="button" class="chip" data-val="2">2</button>
+            <button type="button" class="chip" data-val="2.5">2.5</button>
+          </div>
         </div>
-        <div class="field-row">
-          <label for="evening">Evening (L)</label>
-          <input type="number" id="evening" inputmode="decimal" step="0.1" min="0" placeholder="0.0" required>
+
+        <div class="slot-group">
+          <div class="slot-group__head">
+            <label for="evening">Evening (PM)</label>
+            <div class="stepper-wrap">
+              <button type="button" class="btn-step" data-target="evening" data-delta="-0.5" aria-label="Decrease evening by 0.5 L">−</button>
+              <div class="input-unit">
+                <input type="number" id="evening" inputmode="decimal" step="0.25" min="0" placeholder="0">
+                <span class="unit-label">L</span>
+              </div>
+              <button type="button" class="btn-step" data-target="evening" data-delta="0.5" aria-label="Increase evening by 0.5 L">+</button>
+            </div>
+          </div>
+          <div class="qty-chips" data-target="evening">
+            <button type="button" class="chip" data-val="0">0</button>
+            <button type="button" class="chip" data-val="0.5">0.5</button>
+            <button type="button" class="chip" data-val="1">1</button>
+            <button type="button" class="chip" data-val="1.5">1.5</button>
+            <button type="button" class="chip" data-val="2">2</button>
+            <button type="button" class="chip" data-val="2.5">2.5</button>
+          </div>
         </div>
-        <button type="submit" class="btn-primary">Save today's entry</button>
+
+        <div class="note-row">
+          <label for="dailyNote">Note <span class="muted-opt">(optional)</span></label>
+          <input type="text" id="dailyNote" class="note-input" maxlength="80" placeholder="e.g. extra for guests, skipped…">
+        </div>
+
+        <div class="form-footer">
+          <button type="submit" class="btn-primary" id="saveEntryBtn">Save entry</button>
+          <button type="button" class="btn-link-danger" id="clearEntryBtn" hidden>Delete this day's entry</button>
+        </div>
       </form>
 
       <div class="ledger-strip" aria-live="polite">
         <div class="ledger-item">
-          <span class="ledger-label">Today's total</span>
-          <span class="ledger-value mono" id="todayTotal">0.0 L</span>
+          <span class="ledger-label" id="daySummaryLabel">Day total</span>
+          <span class="ledger-value mono" id="todayTotal">0 L</span>
         </div>
-        <div class="ledger-item">
-          <span class="ledger-label">Today's cost</span>
+        <div class="ledger-item ledger-item--right">
+          <span class="ledger-label" id="dayCostLabel">Day cost</span>
           <span class="ledger-value mono" id="todayCost">₹0</span>
         </div>
       </div>
 
-      <div class="ledger-strip ledger-strip--accent">
-        <div class="ledger-item">
-          <span class="ledger-label">This month so far</span>
-          <span class="ledger-value mono" id="monthTotal">0.0 L</span>
+      <div class="summary-card">
+        <div class="summary-card__head">
+          <span id="monthCardTitle">This month</span>
+          <span class="summary-card__badge mono" id="monthDaysBadge">0 days logged</span>
         </div>
-        <div class="ledger-item">
-          <span class="ledger-label">Bill so far</span>
-          <span class="ledger-value mono" id="monthCost">₹0</span>
+        <div class="summary-grid">
+          <div class="ledger-item">
+            <span class="ledger-label">Total litres</span>
+            <span class="ledger-value mono" id="monthTotal">0 L</span>
+          </div>
+          <div class="ledger-item ledger-item--right">
+            <span class="ledger-label">Bill so far</span>
+            <span class="ledger-value mono" id="monthCost">₹0</span>
+          </div>
+          <div class="ledger-item">
+            <span class="ledger-label">AM / PM split</span>
+            <span class="ledger-sub mono" id="monthSplit">0 / 0 L</span>
+          </div>
+          <div class="ledger-item ledger-item--right">
+            <span class="ledger-label">Avg per day</span>
+            <span class="ledger-sub mono" id="monthAvg">0 L</span>
+          </div>
+        </div>
+        <div class="projection-row" id="projectionRow" hidden>
+          <span class="ledger-label">Est. month-end bill</span>
+          <span class="mono projection-val" id="monthProjected">₹0</span>
         </div>
       </div>
 
-      <p class="hint" id="saveHint" aria-live="polite"></p>
+      <p class="hint" id="todayStatus" aria-live="polite"></p>
+      <p class="hint hint--subtle no-print">Shortcuts: <kbd>Ctrl+S</kbd> save · <kbd>Alt+←/→</kbd> change day</p>
     </section>
 
     <!-- HISTORY -->
-    <section class="panel" id="panel-history">
+    <section class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history">
       <div class="month-nav">
-        <button id="prevMonth" class="btn-icon" aria-label="Previous month">&#8249;</button>
+        <button id="prevMonth" class="btn-icon no-print" type="button" aria-label="Previous month">&#8249;</button>
         <span id="historyMonthLabel">—</span>
-        <button id="nextMonth" class="btn-icon" aria-label="Next month">&#8250;</button>
+        <button id="nextMonth" class="btn-icon no-print" type="button" aria-label="Next month">&#8250;</button>
       </div>
 
-      <p class="hint">Tap any AM or PM cell to add or correct an entry — it saves as soon as you move off the field.</p>
+      <div class="missing-banner no-print" id="missingDaysBanner" hidden>
+        <span id="missingDaysText"></span>
+      </div>
 
-      <table class="ledger-table">
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">AM</th>
-            <th scope="col">PM</th>
-            <th scope="col">Total</th>
-            <th scope="col">Cost</th>
-          </tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Month total</th>
-            <td></td><td></td>
-            <td class="mono" id="histTotal">—</td>
-            <td class="mono" id="histCost">—</td>
-          </tr>
-        </tfoot>
-      </table>
+      <div class="summary-card summary-card--compact">
+        <div class="summary-grid summary-grid--3">
+          <div class="ledger-item">
+            <span class="ledger-label">Litres</span>
+            <span class="ledger-value mono" id="histSummaryL">0 L</span>
+          </div>
+          <div class="ledger-item">
+            <span class="ledger-label">Bill</span>
+            <span class="ledger-value mono" id="histSummaryCost">₹0</span>
+          </div>
+          <div class="ledger-item ledger-item--right">
+            <span class="ledger-label">Status</span>
+            <button type="button" class="paid-toggle" id="paidToggleBtn">Unpaid</button>
+          </div>
+        </div>
+        <div class="summary-meta mono" id="histSummaryMeta">—</div>
+      </div>
+
+      <div class="bill-actions no-print">
+        <button type="button" class="btn-secondary btn-secondary--sm" id="shareBillBtn">Share bill</button>
+        <button type="button" class="btn-secondary btn-secondary--sm" id="exportExcelBtn">Export Excel</button>
+        <button type="button" class="btn-secondary btn-secondary--sm" id="printBillBtn">Print / PDF</button>
+      </div>
+
+      <div class="chart-card no-print" id="monthChartCard" hidden>
+        <div class="chart-card__head">
+          <span>Daily litres</span>
+          <span class="mono" id="chartMaxLabel">—</span>
+        </div>
+        <div class="mini-bars" id="monthMiniBars" aria-hidden="true"></div>
+      </div>
+
+      <div class="chart-card no-print" id="trendChartCard" hidden>
+        <div class="chart-card__head">
+          <span>6-month spend trend</span>
+          <span class="mono" id="trendMaxLabel">—</span>
+        </div>
+        <div class="trend-bars" id="trendBars" role="img" aria-label="Last 6 months milk spend chart"></div>
+      </div>
+
+      <p class="hint no-print">Tap any AM or PM cell to add or edit — it saves automatically. Clear both cells to remove a day.</p>
+
+      <div class="table-wrap">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">AM</th>
+              <th scope="col">PM</th>
+              <th scope="col">Total</th>
+              <th scope="col">Cost</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Month total</th>
+              <td class="mono" id="histAmTotal">—</td>
+              <td class="mono" id="histPmTotal">—</td>
+              <td class="mono" id="histTotal">—</td>
+              <td class="mono" id="histCost">—</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
       <p class="hint" id="historyEmpty"></p>
-      <p class="hint" id="historySaveHint" aria-live="polite"></p>
+      <p class="hint no-print" id="historySaveHint" aria-live="polite"></p>
     </section>
 
     <!-- SETTINGS -->
-    <section class="panel" id="panel-settings">
+    <section class="panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
       <div class="settings-block">
         <h2>Profile</h2>
-        <p class="hint">Signed in as <strong id="profileName">—</strong>. To check this profile on another device, log in there with the same name and PIN.</p>
-        <button class="btn-secondary" id="switchProfileBtn">Switch profile</button>
+        <p class="hint">Signed in as <strong id="profileName">—</strong>. Log in on any device with the same name and PIN to see the same entries.</p>
+        <button class="btn-secondary" id="switchProfileBtn" type="button">Switch profile</button>
+      </div>
+
+      <div class="settings-block">
+        <h2>Daily reminder</h2>
+        <p class="hint">Get a notification if you haven't logged today's milk by your chosen evening time. Works while the app or browser is open, and shows an in-app banner too.</p>
+        <div class="field-row">
+          <label for="reminderToggle">Enable daily reminder</label>
+          <label class="switch">
+            <input type="checkbox" id="reminderToggle">
+            <span class="switch-slider" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="field-row">
+          <label for="reminderTime">Remind me at</label>
+          <input type="time" id="reminderTime" class="time-input" value="20:00">
+        </div>
+        <div class="settings-actions">
+          <button type="button" class="btn-secondary btn-secondary--sm" id="requestNotifBtn">Allow notifications</button>
+          <button type="button" class="btn-secondary btn-secondary--sm" id="testNotifBtn">Test notification</button>
+        </div>
+        <p class="hint" id="notifStatusHint" aria-live="polite"></p>
+      </div>
+
+      <div class="settings-block">
+        <h2>Default daily milk</h2>
+        <p class="hint">Used for the one-tap <strong>Fill usual</strong> button on the Today tab (saved on this device).</p>
+        <form id="prefsForm" class="prefs-form">
+          <div class="field-row">
+            <label for="defaultMorning">Usual morning (L)</label>
+            <input type="number" id="defaultMorning" inputmode="decimal" step="0.25" min="0">
+          </div>
+          <div class="field-row">
+            <label for="defaultEvening">Usual evening (L)</label>
+            <input type="number" id="defaultEvening" inputmode="decimal" step="0.25" min="0">
+          </div>
+          <div class="field-row">
+            <label for="milkmanName">Milkman / vendor name</label>
+            <input type="text" id="milkmanName" class="text-input" placeholder="Optional">
+          </div>
+          <div class="field-row">
+            <label for="milkmanPhone">Vendor WhatsApp number</label>
+            <input type="tel" id="milkmanPhone" class="text-input" inputmode="tel" placeholder="e.g. 9876543210">
+          </div>
+          <button type="submit" class="btn-secondary btn-full">Save preferences</button>
+        </form>
       </div>
 
       <div class="settings-block">
         <h2>Rate per litre</h2>
-        <p class="hint">Changing this only affects today onward. Past entries keep the rate that was active when they were logged.</p>
-        <form id="rateForm" class="field-row field-row--inline">
-          <span class="rate-prefix">₹</span>
-          <input type="number" id="rateInput" inputmode="decimal" step="0.5" min="0" required>
-          <button type="submit" class="btn-primary btn-primary--compact">Save rate</button>
+        <p class="hint">A rate change applies from the chosen date onward. Past entries keep the rate that was active on those days.</p>
+        <form id="rateForm" class="rate-form">
+          <div class="field-row">
+            <label for="rateInput">Rate (₹ / L)</label>
+            <div class="input-unit">
+              <span class="rate-prefix">₹</span>
+              <input type="number" id="rateInput" inputmode="decimal" step="0.5" min="0" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <label for="rateDateInput">Effective from</label>
+            <input type="date" id="rateDateInput" class="date-input" required>
+          </div>
+          <button type="submit" class="btn-primary">Save rate</button>
         </form>
         <p class="hint" id="rateHint" aria-live="polite"></p>
       </div>
@@ -179,15 +373,24 @@
       </div>
 
       <div class="settings-block">
+        <h2>Appearance</h2>
+        <div class="segmented" role="radiogroup" aria-label="Color theme">
+          <button type="button" class="seg-btn" data-theme="system">System</button>
+          <button type="button" class="seg-btn" data-theme="light">Light</button>
+          <button type="button" class="seg-btn" data-theme="dark">Dark</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
         <h2>Import from Excel</h2>
-        <p class="hint">Import a monthly sheet shaped like your original spreadsheet — a Date (or Day) column, a Morning (L) column, an Evening (L) column. Since sheets like that only list the day number, pick which month this file belongs to first.</p>
+        <p class="hint">Import a monthly sheet with Date (or Day), Morning, and Evening columns. Pick which month the sheet belongs to first.</p>
         <div class="field-row field-row--inline">
           <label for="importMonth">Sheet month</label>
-          <input type="month" id="importMonth">
+          <input type="month" id="importMonth" class="month-input">
         </div>
         <div class="settings-actions">
           <label class="btn-secondary btn-file">
-            Choose Excel file
+            Choose Excel file (.xlsx / .xls)
             <input type="file" id="importFile" accept=".xlsx,.xls" hidden>
           </label>
         </div>
@@ -195,15 +398,26 @@
       </div>
 
       <div class="settings-block">
-        <h2>Data</h2>
-        <p class="hint">Your entries live in Supabase under this profile, so any device you log into with the same name and PIN sees the same data. Export a local copy any time as a backup.</p>
+        <h2>Backup &amp; restore</h2>
+        <p class="hint">Entries live in Supabase under this profile. Export a JSON copy anytime, or restore from a previous backup.</p>
         <div class="settings-actions">
-          <button class="btn-secondary" id="exportBtn">Export backup (.json)</button>
+          <button class="btn-secondary" id="exportBtn" type="button">Export backup (.json)</button>
+          <label class="btn-secondary btn-file">
+            Restore backup (.json)
+            <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+          </label>
         </div>
+        <p class="hint" id="backupHint" aria-live="polite"></p>
       </div>
     </section>
 
   </main>
+</div>
+
+<!-- Toast notification -->
+<div class="toast no-print" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span>
+  <button type="button" class="toast-action" id="toastAction" hidden>Undo</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
