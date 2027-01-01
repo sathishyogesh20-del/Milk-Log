@@ -32,10 +32,10 @@ const Calculations = {
     return `${year}-${String(month + 1).padStart(2, '0')}`;
   },
 
-  /** Format litres cleanly: 1 -> "1", 1.5 -> "1.5", 1.25 -> "1.25" */
+  /** Format litres: whole numbers as "1", fractional as 3 decimals ("1.500", "1.800"). */
   formatLitres(val) {
-    const n = round2(Number(val) || 0);
-    return Number.isInteger(n) ? `${n}` : `${n}`;
+    const n = round3(Number(val) || 0);
+    return Number.isInteger(n) ? `${n}` : n.toFixed(3);
   },
 
   /** Format rupee amount using Indian numbering (e.g., 1234 -> "₹1,234"). */
@@ -58,7 +58,7 @@ const Calculations = {
 
   dailyTotal(entry) {
     if (!entry) return 0;
-    return round2(Number(entry.morning || 0) + Number(entry.evening || 0));
+    return round3(Number(entry.morning || 0) + Number(entry.evening || 0));
   },
 
   dailyCost(entry, rate) {
@@ -83,12 +83,12 @@ const Calculations = {
       const rate = Calculations.rateForDate(dateStr, rateHistory);
       const total = Calculations.dailyTotal(entry);
       const cost = Calculations.dailyCost(entry, rate);
-      const m = round2(Number(entry.morning || 0));
-      const e = round2(Number(entry.evening || 0));
+      const m = round3(Number(entry.morning || 0));
+      const e = round3(Number(entry.evening || 0));
 
-      totalL = round2(totalL + total);
-      morningL = round2(morningL + m);
-      eveningL = round2(eveningL + e);
+      totalL = round3(totalL + total);
+      morningL = round3(morningL + m);
+      eveningL = round3(eveningL + e);
       totalCost += cost;
       if (total === 0) zeroDays++;
       rateSet.add(rate);
@@ -98,7 +98,7 @@ const Calculations = {
 
     const loggedDays = rows.length;
     const activeDays = loggedDays - zeroDays;
-    const avgPerDay = activeDays > 0 ? round2(totalL / activeDays) : 0;
+    const avgPerDay = activeDays > 0 ? round3(totalL / activeDays) : 0;
 
     return {
       rows,
@@ -137,7 +137,7 @@ const Calculations = {
     const currentRate = Calculations.rateForDate(refTodayStr || Calculations.todayStr(), rateHistory);
     const pace = summary.avgPerDay > 0 ? summary.avgPerDay : 0;
 
-    const projectedL = round2(summary.totalL + pace * daysRemaining);
+    const projectedL = round3(summary.totalL + pace * daysRemaining);
     const projectedCost = Math.round(summary.totalCost + pace * daysRemaining * currentRate);
 
     return {
@@ -235,6 +235,6 @@ const Calculations = {
   }
 };
 
-function round2(n) {
-  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+function round3(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 1000) / 1000;
 }

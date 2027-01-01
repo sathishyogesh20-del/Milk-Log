@@ -309,8 +309,8 @@
     document.getElementById('saveEntryBtn').textContent = isToday ? "Save today's entry" : `Save entry for ${d.getDate()} ${monthNames[d.getMonth()].slice(0, 3)}`;
     document.getElementById('clearEntryBtn').hidden = !existing;
 
-    document.getElementById('morning').value = existing ? existing.morning : '';
-    document.getElementById('evening').value = existing ? existing.evening : '';
+    document.getElementById('morning').value = existing ? Calculations.formatLitres(existing.morning) : '';
+    document.getElementById('evening').value = existing ? Calculations.formatLitres(existing.evening) : '';
     document.getElementById('dailyNote').value = Storage.getNote(activeDateStr);
     updateLiveDayPreview();
 
@@ -368,8 +368,8 @@
     btn.addEventListener('click', () => {
       const input = document.getElementById(btn.dataset.target);
       const current = input.value === '' ? 0 : Number(input.value);
-      const next = Math.max(0, Math.round((current + Number(btn.dataset.delta)) * 100) / 100);
-      input.value = next;
+      const next = Math.max(0, Math.round((current + Number(btn.dataset.delta)) * 1000) / 1000);
+      input.value = Calculations.formatLitres(next);
       updateLiveDayPreview();
     });
   });
@@ -378,7 +378,7 @@
   document.querySelectorAll('.qty-chips .chip').forEach(chip => {
     chip.addEventListener('click', () => {
       const targetId = chip.closest('.qty-chips').dataset.target;
-      document.getElementById(targetId).value = chip.dataset.val;
+      document.getElementById(targetId).value = Calculations.formatLitres(chip.dataset.val);
       updateLiveDayPreview();
     });
   });
@@ -527,10 +527,10 @@
       return `
         <tr data-date="${r.dateStr}" class="${classes.join(' ')}">
           <td><span class="day-num">${r.day}</span><span class="day-wk">${r.weekday}</span>${rateTag}${noteDot}</td>
-          <td><input class="cell-input am-input" type="number" step="0.25" min="0" inputmode="decimal"
-                placeholder="–" value="${r.entry ? r.entry.morning : ''}" aria-label="${r.day} ${r.weekday} morning litres"></td>
-          <td><input class="cell-input pm-input" type="number" step="0.25" min="0" inputmode="decimal"
-                placeholder="–" value="${r.entry ? r.entry.evening : ''}" aria-label="${r.day} ${r.weekday} evening litres"></td>
+          <td><input class="cell-input am-input" type="number" step="any" min="0" inputmode="decimal"
+                placeholder="–" value="${r.entry ? Calculations.formatLitres(r.entry.morning) : ''}" aria-label="${r.day} ${r.weekday} morning litres"></td>
+          <td><input class="cell-input pm-input" type="number" step="any" min="0" inputmode="decimal"
+                placeholder="–" value="${r.entry ? Calculations.formatLitres(r.entry.evening) : ''}" aria-label="${r.day} ${r.weekday} evening litres"></td>
           <td class="mono row-total">${r.entry ? Calculations.formatLitres(r.total) : '—'}</td>
           <td class="mono row-cost">${r.entry ? Calculations.formatMoney(r.cost) : '—'}</td>
         </tr>

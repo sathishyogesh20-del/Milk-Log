@@ -120,7 +120,7 @@
             <div class="stepper-wrap">
               <button type="button" class="btn-step" data-target="morning" data-delta="-0.5" aria-label="Decrease morning by 0.5 L">−</button>
               <div class="input-unit">
-                <input type="number" id="morning" inputmode="decimal" step="0.25" min="0" placeholder="0">
+                <input type="number" id="morning" inputmode="decimal" step="any" min="0" placeholder="0">
                 <span class="unit-label">L</span>
               </div>
               <button type="button" class="btn-step" data-target="morning" data-delta="0.5" aria-label="Increase morning by 0.5 L">+</button>
@@ -142,7 +142,7 @@
             <div class="stepper-wrap">
               <button type="button" class="btn-step" data-target="evening" data-delta="-0.5" aria-label="Decrease evening by 0.5 L">−</button>
               <div class="input-unit">
-                <input type="number" id="evening" inputmode="decimal" step="0.25" min="0" placeholder="0">
+                <input type="number" id="evening" inputmode="decimal" step="any" min="0" placeholder="0">
                 <span class="unit-label">L</span>
               </div>
               <button type="button" class="btn-step" data-target="evening" data-delta="0.5" aria-label="Increase evening by 0.5 L">+</button>
@@ -329,11 +329,11 @@
         <form id="prefsForm" class="prefs-form">
           <div class="field-row">
             <label for="defaultMorning">Usual morning (L)</label>
-            <input type="number" id="defaultMorning" inputmode="decimal" step="0.25" min="0">
+            <input type="number" id="defaultMorning" inputmode="decimal" step="any" min="0">
           </div>
           <div class="field-row">
             <label for="defaultEvening">Usual evening (L)</label>
-            <input type="number" id="defaultEvening" inputmode="decimal" step="0.25" min="0">
+            <input type="number" id="defaultEvening" inputmode="decimal" step="any" min="0">
           </div>
           <div class="field-row">
             <label for="milkmanName">Milkman / vendor name</label>
