@@ -15,4 +15,4 @@ const SUPABASE_ANON_KEY = 'sb_publishable_egwRU-3sUhRpoGlriARntQ_XltDvN1J';
  * (even when the app/browser is closed). Leave empty to use in-app / browser
  * reminders only. See README.md for the 4-step setup.
  */
-const VAPID_PUBLIC_KEY = 'BBD_MzDLQcfoQ6DZmlmpzJ1y3_bQZrWVdnqdLsaM8LB-RpoQOMiDaoSQ6wpRTKeEwe0mL5bwVBetgjkacup130o';
+const VAPID_PUBLIC_KEY = 'BCY6aJgg2O2j-Joyymhd4GUnFzb8Y2CvrVk525iETL-WcRCoAhQrweFrvpYc_c_Oyz-oPShXUVeVb9815jTN84c';

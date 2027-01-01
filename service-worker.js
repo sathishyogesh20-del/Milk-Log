@@ -1,4 +1,4 @@
-const CACHE_NAME = 'milk-card-v5';
+const CACHE_NAME = 'milk-card-v6';
 const APP_SHELL = [
   './',
   './index.html',
