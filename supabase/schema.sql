@@ -93,11 +93,17 @@ alter table profiles enable row level security;
 alter table entries enable row level security;
 alter table rate_history enable row level security;
 
-create policy "entries: anon can read/write" on entries
-  for all using (true) with check (true);
-
-create policy "rate_history: anon can read/write" on rate_history
-  for all using (true) with check (true);
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'entries' and policyname = 'entries: anon can read/write') then
+    create policy "entries: anon can read/write" on entries
+      for all using (true) with check (true);
+  end if;
+  if not exists (select 1 from pg_policies where tablename = 'rate_history' and policyname = 'rate_history: anon can read/write') then
+    create policy "rate_history: anon can read/write" on rate_history
+      for all using (true) with check (true);
+  end if;
+end $$;
 
 -- profiles has no policies, so even the anon key can't select/insert/update it
 -- directly — the two functions above (security definer) are the only way in.
