@@ -115,7 +115,7 @@
     const meta = document.getElementById('themeColorMeta');
     const isDark = theme === 'dark' ||
       (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    meta.setAttribute('content', isDark ? '#0B0F0D' : '#F7F8F5');
+       meta.setAttribute('content', isDark ? '#0C0F0E' : '#F7F8F5');
 
     document.querySelectorAll('.seg-btn[data-theme]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.theme === theme);
