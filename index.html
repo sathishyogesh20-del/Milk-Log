@@ -80,6 +80,24 @@
     <p class="subtitle" id="monthLabel">—</p>
   </header>
 
+  <!-- PWA INSTALL BANNER -->
+  <aside class="install-banner no-print" id="installBanner" aria-label="Install Milk Card app" hidden>
+    <div class="install-banner__main">
+      <img src="icons/icon-192.png" alt="" class="install-banner__icon" width="40" height="40">
+      <div class="install-banner__copy">
+        <strong>Install Milk Card</strong>
+        <span>One-tap home screen access &amp; faster offline logging</span>
+      </div>
+    </div>
+    <div class="install-banner__actions">
+      <button type="button" class="btn-install" id="installAppBtn">Install</button>
+      <button type="button" class="btn-install-dismiss" id="dismissInstallBtn" aria-label="Dismiss install banner">Not now</button>
+    </div>
+    <p class="ios-install-tip" id="iosInstallTip" hidden>
+      On iPhone/iPad: tap the <strong>Share</strong> button in Safari, then choose <strong>Add to Home Screen</strong>.
+    </p>
+  </aside>
+
   <nav class="tabs no-print" role="tablist" aria-label="Sections">
     <button class="tab is-active" id="tab-today" data-tab="today" role="tab" aria-selected="true" aria-controls="panel-today" type="button">Today</button>
     <button class="tab" id="tab-history" data-tab="history" role="tab" aria-selected="false" aria-controls="panel-history" type="button">History</button>
@@ -378,6 +396,9 @@
           <button type="button" class="seg-btn" data-theme="system">System</button>
           <button type="button" class="seg-btn" data-theme="light">Light</button>
           <button type="button" class="seg-btn" data-theme="dark">Dark</button>
+        </div>
+        <div class="settings-actions" id="settingsInstallWrap" hidden>
+          <button type="button" class="btn-secondary btn-full" id="settingsInstallBtn">Install Milk Card on this device</button>
         </div>
       </div>
 

@@ -1185,6 +1185,95 @@
     }
   });
 
+  // ---------- PWA Install Banner ----------
+
+  const INSTALL_DISMISS_KEY = 'milkcard_install_dismissed_at';
+  const INSTALL_DISMISS_DAYS = 7;
+  let deferredInstallPrompt = null;
+
+  function isAppInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+  }
+
+  function isIosSafari() {
+    const ua = navigator.userAgent || '';
+    const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    return isIos && isSafari;
+  }
+
+  function isInstallDismissed() {
+    try {
+      const ts = Number(localStorage.getItem(INSTALL_DISMISS_KEY) || 0);
+      if (!ts) return false;
+      return (Date.now() - ts) < INSTALL_DISMISS_DAYS * 24 * 60 * 60 * 1000;
+    } catch {
+      return false;
+    }
+  }
+
+  function updateInstallUI() {
+    const banner = document.getElementById('installBanner');
+    const settingsWrap = document.getElementById('settingsInstallWrap');
+    if (!banner || !settingsWrap) return;
+
+    if (isAppInstalled()) {
+      banner.hidden = true;
+      settingsWrap.hidden = true;
+      return;
+    }
+
+    const canInstall = Boolean(deferredInstallPrompt) || isIosSafari();
+    settingsWrap.hidden = !canInstall;
+    banner.hidden = !canInstall || isInstallDismissed();
+  }
+
+  async function triggerInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') {
+        showToast('Milk Card installed!');
+        document.getElementById('installBanner').hidden = true;
+        document.getElementById('settingsInstallWrap').hidden = true;
+      } else {
+        updateInstallUI();
+      }
+      return;
+    }
+
+    if (isIosSafari()) {
+      const banner = document.getElementById('installBanner');
+      const tip = document.getElementById('iosInstallTip');
+      banner.hidden = false;
+      tip.hidden = false;
+      showToast('Tap Share → Add to Home Screen.');
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallUI();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    updateInstallUI();
+    showToast('Milk Card installed!');
+  });
+
+  document.getElementById('installAppBtn').addEventListener('click', triggerInstall);
+  document.getElementById('settingsInstallBtn').addEventListener('click', triggerInstall);
+  document.getElementById('dismissInstallBtn').addEventListener('click', () => {
+    try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch {}
+    document.getElementById('installBanner').hidden = true;
+  });
+
+  updateInstallUI();
+
   // ---------- Connectivity & Service Worker ----------
 
   window.addEventListener('online', () => {
