@@ -58,6 +58,8 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 html, body {
   min-height: 100%;
   margin: 0;
@@ -374,11 +376,18 @@ input[type="number"],
 }
 
 input[type="number"] {
-  width: 82px;
+  width: 96px;
   text-align: right;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 500;
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 input[type="number"]:focus-visible,

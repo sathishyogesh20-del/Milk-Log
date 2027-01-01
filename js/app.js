@@ -253,8 +253,14 @@
       btn.setAttribute('aria-selected', 'true');
       document.getElementById(`panel-${btn.dataset.tab}`).classList.add('is-active');
 
-      if (btn.dataset.tab === 'today') renderTodayView();
-      if (btn.dataset.tab === 'history') renderHistoryView();
+      if (btn.dataset.tab === 'today') {
+        renderTodayView();
+        Storage.syncMetaFromCloud().then((ok) => { if (ok) renderTodayView(); });
+      }
+      if (btn.dataset.tab === 'history') {
+        renderHistoryView();
+        Storage.syncMetaFromCloud().then((ok) => { if (ok) renderHistoryView(); });
+      }
       if (btn.dataset.tab === 'settings') renderSettingsView();
     });
   });
@@ -346,6 +352,12 @@
   // Live preview as user types
   document.getElementById('morning').addEventListener('input', updateLiveDayPreview);
   document.getElementById('evening').addEventListener('input', updateLiveDayPreview);
+
+  // Sync daily note immediately when leaving the note field
+  document.getElementById('dailyNote').addEventListener('change', (e) => {
+    Storage.setNote(activeDateStr, e.target.value);
+    showToast('Note saved.', false, 1400);
+  });
 
   // Quick-date navigation
   document.getElementById('prevDayBtn').addEventListener('click', () => {
@@ -1156,6 +1168,20 @@
       else if (document.getElementById('panel-history').classList.contains('is-active')) {
         document.getElementById('nextMonth').click();
       }
+    }
+  });
+
+  // Re-sync when returning to the app on phone/desktop
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !Auth.getSession()) return;
+    await tryFlushQueue(true);
+    try {
+      await Promise.all([refreshData(), Storage.syncMetaFromCloud()]);
+      if (document.getElementById('panel-today').classList.contains('is-active')) renderTodayView();
+      if (document.getElementById('panel-history').classList.contains('is-active')) renderHistoryView();
+      if (document.getElementById('panel-settings').classList.contains('is-active')) renderSettingsView();
+    } catch {
+      // stay on cached view offline
     }
   });
 
