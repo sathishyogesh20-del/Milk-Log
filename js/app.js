@@ -18,6 +18,10 @@
   let pendingUndo = null;
   let reminderInterval = null;
 
+  function haptic(ms = 8) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+
   function showToast(msg, isError = false, duration = 2600, action = null) {
     const el = document.getElementById('toast');
     const textEl = document.getElementById('toastText');
@@ -111,7 +115,7 @@
     const meta = document.getElementById('themeColorMeta');
     const isDark = theme === 'dark' ||
       (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    meta.setAttribute('content', isDark ? '#0B1120' : '#F4F7FB');
+    meta.setAttribute('content', isDark ? '#090C12' : '#F6F7F9');
 
     document.querySelectorAll('.seg-btn[data-theme]').forEach(btn => {
       btn.classList.toggle('is-active', btn.dataset.theme === theme);
@@ -252,6 +256,8 @@
       btn.classList.add('is-active');
       btn.setAttribute('aria-selected', 'true');
       document.getElementById(`panel-${btn.dataset.tab}`).classList.add('is-active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      haptic(6);
 
       if (btn.dataset.tab === 'today') {
         renderTodayView();
@@ -382,6 +388,7 @@
       const current = input.value === '' ? 0 : Number(input.value);
       const next = Math.max(0, Math.round((current + Number(btn.dataset.delta)) * 1000) / 1000);
       input.value = Calculations.formatLitres(next);
+      haptic(6);
       updateLiveDayPreview();
     });
   });
@@ -391,6 +398,7 @@
     chip.addEventListener('click', () => {
       const targetId = chip.closest('.qty-chips').dataset.target;
       document.getElementById(targetId).value = Calculations.formatLitres(chip.dataset.val);
+      haptic(6);
       updateLiveDayPreview();
     });
   });
@@ -671,6 +679,10 @@
       }
 
       updateHistoryFooter();
+      tr.classList.remove('row-flash');
+      void tr.offsetWidth;
+      tr.classList.add('row-flash');
+      haptic(8);
       showToast('Saved.', false, 1400);
       if (dateStr === activeDateStr) renderTodayView();
     } catch (err) {
